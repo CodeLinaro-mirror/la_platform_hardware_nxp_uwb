@@ -951,9 +951,12 @@ bool phNxpUciHal_handle_get_caps_info(size_t data_len, const uint8_t *p_data)
   }
 
   // Byteorder of CCC_SUPPORTED_PROTOCOL_VERSIONS_ID
-  it = tlvs.find(CCC_SUPPORTED_PROTOCOL_VERSIONS_ID);
-  if (it != tlvs.end() && it->second.size() == 2) {
-    std::swap(it->second[0], it->second[1]);
+  // Only reverse the order when NXP Vendor UCI version is 2.x.
+  if (nxpucihal_ctrl.vuci_version.major_version < 3) {
+    it = tlvs.find(CCC_SUPPORTED_PROTOCOL_VERSIONS_ID);
+    if (it != tlvs.end() && it->second.size() == 2) {
+      std::swap(it->second[0], it->second[1]);
+    }
   }
 
   // Append UWB_VENDOR_CAPABILITY from configuration files

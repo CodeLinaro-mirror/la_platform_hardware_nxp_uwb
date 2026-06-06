@@ -72,8 +72,10 @@
 #define FWD_MAX_RETRY_COUNT 0x05
 
 #define USER_FW_BOOT_MODE 0x01
-#define FW_VERSION_PARAM_ID 0x01
 
+// NXP Vendor specific Device Informat Parameters
+#define FW_VERSION_PARAM_ID 0x01
+#define FW_VENDOR_UCI_VERSION 0x02
 #define FW_BOOT_MODE_PARAM_ID 0x63
 
 #define CCC_SUPPORTED_PROTOCOL_VERSIONS_ID 0xA4
@@ -160,6 +162,13 @@ typedef struct {
   uint8_t minor_version;  /* minor/maintenance */
   uint8_t rc_version;     /* patch */
 } phNxpUciHal_FW_Version_t;
+
+// NXP Vendor UCI version from CORE_GET_DEVICE_INFO_RSP
+typedef struct {
+  uint8_t major_version;
+  uint8_t minor_version;
+  uint8_t patch_version;
+} phNxpUciHal_VUCI_Version_t;
 
 typedef struct {
   uint16_t restricted_channel_mask;
@@ -316,6 +325,7 @@ typedef struct phNxpUciHal_Control {
   uint8_t dev_info_resp[256];
 
   phNxpUciHal_FW_Version_t fw_version;
+  phNxpUciHal_VUCI_Version_t vuci_version;
   device_type_t device_type;
   uint8_t fw_boot_mode;
   bool_t fw_dwnld_mode;
