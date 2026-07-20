@@ -323,6 +323,7 @@ typedef struct phNxpUciHal_Control {
   /* CORE_DEVICE_INFO_RSP cache */
   bool isDevInfoCached;
   uint8_t dev_info_resp[256];
+  size_t dev_info_resp_len;
 
   phNxpUciHal_FW_Version_t fw_version;
   phNxpUciHal_VUCI_Version_t vuci_version;

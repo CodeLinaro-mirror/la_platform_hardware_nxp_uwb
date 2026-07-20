@@ -327,6 +327,12 @@ static bool phNxpUciHal_hook_cmd(size_t cmdlen, const uint8_t* cmd)
   } else if (gid == UCI_GID_ANDROID && oid == UCI_MSG_ANDROID_TIMESTAMP_ANCHOR_TO_UWBS) {
     TimeSync_onConvertTimestamp(cmdlen, cmd);
     return true;
+  } else if (gid == UCI_GID_CORE && oid == UCI_MSG_CORE_DEVICE_INFO) {
+    if (nxpucihal_ctrl.isDevInfoCached && nxpucihal_ctrl.dev_info_resp_len > 0) {
+      NXPLOG_UCIHAL_D("%s: Returning cached CORE_DEVICE_INFO_RSP", __func__);
+      report_uci_message(nxpucihal_ctrl.dev_info_resp, nxpucihal_ctrl.dev_info_resp_len);
+      return true;
+    }
   }
   return false;
 }
@@ -835,12 +841,14 @@ static bool cacheDevInfoRsp()
       i += length;
     }
     memcpy(nxpucihal_ctrl.dev_info_resp, packet, packet_len);
+    nxpucihal_ctrl.dev_info_resp_len = packet_len;
     nxpucihal_ctrl.isDevInfoCached = true;
     NXPLOG_UCIHAL_D("Device Info cached.");
     return true;
   };
 
   nxpucihal_ctrl.isDevInfoCached = false;
+  nxpucihal_ctrl.dev_info_resp_len = 0;
   UciHalRxHandler devInfoRspHandler(UCI_MT_RSP, UCI_GID_CORE, UCI_MSG_CORE_DEVICE_INFO, dev_info_cb);
 
   const uint8_t CoreGetDevInfoCmd[] = {(UCI_MT_CMD << UCI_MT_SHIFT) | UCI_GID_CORE, UCI_MSG_CORE_DEVICE_INFO, 0, 0};
