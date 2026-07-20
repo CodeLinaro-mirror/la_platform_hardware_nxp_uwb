@@ -333,6 +333,12 @@ static bool phNxpUciHal_hook_cmd(size_t cmdlen, const uint8_t* cmd)
       report_uci_message(nxpucihal_ctrl.dev_info_resp, nxpucihal_ctrl.dev_info_resp_len);
       return true;
     }
+  } else if (gid == UCI_GID_CORE && oid == UCI_MSG_CORE_GET_CAPS_INFO) {
+    if (nxpucihal_ctrl.isDevCapsCached && nxpucihal_ctrl.dev_caps_resp_len > 0) {
+      NXPLOG_UCIHAL_D("%s: Returning cached CORE_GET_CAPS_INFO_RSP", __func__);
+      report_uci_message(nxpucihal_ctrl.dev_caps_resp, nxpucihal_ctrl.dev_caps_resp_len);
+      return true;
+    }
   }
   return false;
 }
@@ -859,6 +865,19 @@ static bool cacheDevInfoRsp()
   return true;
 }
 
+static bool cacheDevCapsRsp()
+{
+  nxpucihal_ctrl.isDevCapsCached = false;
+  nxpucihal_ctrl.dev_caps_resp_len = 0;
+
+  const uint8_t CoreGetCapsCmd[] = {(UCI_MT_CMD << UCI_MT_SHIFT) | UCI_GID_CORE, UCI_MSG_CORE_GET_CAPS_INFO, 0, 0};
+  tHAL_UWB_STATUS status = phNxpUciHal_send_ext_cmd(sizeof(CoreGetCapsCmd), CoreGetCapsCmd);
+  if (status != UWBSTATUS_SUCCESS) {
+    return false;
+  }
+  return true;
+}
+
 /******************************************************************************
  * Function         phNxpUciHal_hw_init
  *
@@ -946,6 +965,9 @@ tHAL_UWB_STATUS phNxpUciHal_hw_init()
 
   // Cache CORE_GET_DEVICE_INFO
   cacheDevInfoRsp();
+
+  // Cache CORE_GET_CAPS_INFO
+  cacheDevCapsRsp();
 
   status = nxpucihal_ctrl.uwb_chip->core_init();
   if (status != UWBSTATUS_SUCCESS) {

@@ -325,6 +325,11 @@ typedef struct phNxpUciHal_Control {
   uint8_t dev_info_resp[256];
   size_t dev_info_resp_len;
 
+  /* CORE_GET_CAPS_INFO_RSP cache */
+  bool isDevCapsCached;
+  uint8_t dev_caps_resp[256];
+  size_t dev_caps_resp_len;
+
   phNxpUciHal_FW_Version_t fw_version;
   phNxpUciHal_VUCI_Version_t vuci_version;
   device_type_t device_type;

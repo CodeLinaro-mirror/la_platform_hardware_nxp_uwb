@@ -1025,6 +1025,11 @@ bool phNxpUciHal_handle_get_caps_info(size_t data_len, const uint8_t *p_data)
 
     phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP, packet, packet_len);
 
+    memcpy(nxpucihal_ctrl.dev_caps_resp, packet, packet_len);
+    nxpucihal_ctrl.dev_caps_resp_len = packet_len;
+    nxpucihal_ctrl.isDevCapsCached = true;
+    NXPLOG_UCIHAL_D("Device Capabilities cached.");
+
     report_uci_message(packet, packet_len);
     // skip the incoming packet as we have send the modified response
     // already
