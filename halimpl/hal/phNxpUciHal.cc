@@ -764,22 +764,6 @@ static tHAL_UWB_STATUS phNxpUciHal_applyVendorConfig()
     }
   }
 
-  // Low Power Mode
-  // TODO: remove this out, this can be move to Chip parameter names
-  bool lowPowerMode =  NxpConfig_GetBool(NAME_NXP_UWB_LOW_POWER_MODE).value_or(false);
-  NXPLOG_UCIHAL_D("VendorConfig: apply %s", NAME_NXP_UWB_LOW_POWER_MODE);
-
-  if (lowPowerMode) {
-    // Core set config packet: GID=0x00 OID=0x04
-    const std::vector<uint8_t> packet(
-        {((UCI_MT_CMD << UCI_MT_SHIFT) | UCI_GID_CORE), UCI_MSG_CORE_SET_CONFIG,
-         0x00, 0x04, 0x01, LOW_POWER_MODE_TAG_ID, LOW_POWER_MODE_LENGTH, 0x01 });
-
-    if (phNxpUciHal_send_ext_cmd(packet.size(), packet.data()) != UWBSTATUS_SUCCESS) {
-      NXPLOG_UCIHAL_E("VendorConfig: failed to apply NAME_NXP_UWB_LOW_POWER_MODE");
-    }
-  }
-
   return UWBSTATUS_SUCCESS;
 }
 
@@ -947,6 +931,11 @@ tHAL_UWB_STATUS phNxpUciHal_hw_init()
     goto failed_hw_init;
   }
 
+  // Disables LOW_POWER_MODE from hw-init stage.
+  // This should be re-enabled at the end of the current function.
+  NXPLOG_UCIHAL_D("Disable LOW_POWER_MODE.");
+  phNxpUciHal_control_low_power(false);
+
   // Cache CORE_GET_DEVICE_INFO
   cacheDevInfoRsp();
 
@@ -969,6 +958,12 @@ tHAL_UWB_STATUS phNxpUciHal_hw_init()
   status = nxpucihal_ctrl.uwb_chip->core_init_post();
   if (status != UWBSTATUS_SUCCESS) {
     goto failed_hw_init;
+  }
+
+  // Re-enables LOW_POWER_MODE if NXP_UWB_LOW_POWER_MODE was not explicitly defined by 0 from config file.
+  if (NxpConfig_GetBool(NAME_NXP_UWB_LOW_POWER_MODE).value_or(true)) {
+    NXPLOG_UCIHAL_D("Re-enable LOW_POWER_MODE.");
+    phNxpUciHal_control_low_power(true);
   }
 
   return UWBSTATUS_SUCCESS;

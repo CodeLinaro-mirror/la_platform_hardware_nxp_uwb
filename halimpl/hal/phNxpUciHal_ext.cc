@@ -180,6 +180,22 @@ tHAL_UWB_STATUS phNxpUciHal_set_board_config() {
   return phNxpUciHal_send_ext_cmd(sizeof(buffer), buffer);
 }
 
+/******************************************************************************
+ * Function         phNxpUciHal_control_low_power
+ *
+ * Description      Turn on/off FIRA DevConf LOW_POWER_MODE(0x1)
+ *
+ * Returns          UWBSTATUS_SUCCESS if success
+ *
+ ******************************************************************************/
+tHAL_UWB_STATUS phNxpUciHal_control_low_power(bool enabled)
+{
+  // Disables LOW_POWER_MODE at hw-init stage.
+  // This should be re-enabled at the end of this function.
+  uint8_t buffer[] = {0x20, 0x04, 0x00, 0x04, 0x01, 0x01, 0x01, static_cast<uint8_t>(enabled ? 0x01 : 0x00)};
+  return phNxpUciHal_send_ext_cmd(sizeof(buffer), buffer);
+}
+
 /*******************************************************************************
 **
 ** Function         phNxpUciHal_process_ext_rsp
