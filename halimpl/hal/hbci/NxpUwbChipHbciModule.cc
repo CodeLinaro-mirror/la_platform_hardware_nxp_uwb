@@ -152,13 +152,6 @@ static void sr1xx_clear_device_error()
 // SE binding
 //
 
-// Temporarily disable DPD for binding, vendor config should re-enable it
-static tHAL_UWB_STATUS sr1xx_disable_dpd()
-{
-  uint8_t buffer[] = {0x20, 0x04, 0x00, 0x04, 0x01, 0x01, 0x01, 0x00};
-  return phNxpUciHal_send_ext_cmd(sizeof(buffer), buffer);
-}
-
 /******************************************************************************
  * Function         sr1xx_do_bind
  *
@@ -424,8 +417,6 @@ tHAL_UWB_STATUS NxpUwbChipHbciModule::check_binding()
       [[fallthrough]];
     case UWB_DEVICE_NOT_BOUND:
     {
-      sr1xx_disable_dpd();
-
       // perform bind
       uint8_t remaining_count = 0;
       tHAL_UWB_STATUS status = sr1xx_do_bind(&bindingStatus_, &remaining_count);
@@ -444,8 +435,6 @@ tHAL_UWB_STATUS NxpUwbChipHbciModule::check_binding()
     break;
   case UWB_DEVICE_BOUND_UNLOCKED:
     {
-      sr1xx_disable_dpd();
-
       // perform lock
       tHAL_UWB_STATUS status = sr1xx_check_binding_status(&bindingStatus_);
       if (status != UWBSTATUS_SUCCESS) {

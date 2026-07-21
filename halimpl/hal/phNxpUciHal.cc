@@ -327,6 +327,18 @@ static bool phNxpUciHal_hook_cmd(size_t cmdlen, const uint8_t* cmd)
   } else if (gid == UCI_GID_ANDROID && oid == UCI_MSG_ANDROID_TIMESTAMP_ANCHOR_TO_UWBS) {
     TimeSync_onConvertTimestamp(cmdlen, cmd);
     return true;
+  } else if (gid == UCI_GID_CORE && oid == UCI_MSG_CORE_DEVICE_INFO) {
+    if (nxpucihal_ctrl.isDevInfoCached && nxpucihal_ctrl.dev_info_resp_len > 0) {
+      NXPLOG_UCIHAL_D("%s: Returning cached CORE_DEVICE_INFO_RSP", __func__);
+      report_uci_message(nxpucihal_ctrl.dev_info_resp, nxpucihal_ctrl.dev_info_resp_len);
+      return true;
+    }
+  } else if (gid == UCI_GID_CORE && oid == UCI_MSG_CORE_GET_CAPS_INFO) {
+    if (nxpucihal_ctrl.isDevCapsCached && nxpucihal_ctrl.dev_caps_resp_len > 0) {
+      NXPLOG_UCIHAL_D("%s: Returning cached CORE_GET_CAPS_INFO_RSP", __func__);
+      report_uci_message(nxpucihal_ctrl.dev_caps_resp, nxpucihal_ctrl.dev_caps_resp_len);
+      return true;
+    }
   }
   return false;
 }
@@ -764,22 +776,6 @@ static tHAL_UWB_STATUS phNxpUciHal_applyVendorConfig()
     }
   }
 
-  // Low Power Mode
-  // TODO: remove this out, this can be move to Chip parameter names
-  bool lowPowerMode =  NxpConfig_GetBool(NAME_NXP_UWB_LOW_POWER_MODE).value_or(false);
-  NXPLOG_UCIHAL_D("VendorConfig: apply %s", NAME_NXP_UWB_LOW_POWER_MODE);
-
-  if (lowPowerMode) {
-    // Core set config packet: GID=0x00 OID=0x04
-    const std::vector<uint8_t> packet(
-        {((UCI_MT_CMD << UCI_MT_SHIFT) | UCI_GID_CORE), UCI_MSG_CORE_SET_CONFIG,
-         0x00, 0x04, 0x01, LOW_POWER_MODE_TAG_ID, LOW_POWER_MODE_LENGTH, 0x01 });
-
-    if (phNxpUciHal_send_ext_cmd(packet.size(), packet.data()) != UWBSTATUS_SUCCESS) {
-      NXPLOG_UCIHAL_E("VendorConfig: failed to apply NAME_NXP_UWB_LOW_POWER_MODE");
-    }
-  }
-
   return UWBSTATUS_SUCCESS;
 }
 
@@ -851,16 +847,31 @@ static bool cacheDevInfoRsp()
       i += length;
     }
     memcpy(nxpucihal_ctrl.dev_info_resp, packet, packet_len);
+    nxpucihal_ctrl.dev_info_resp_len = packet_len;
     nxpucihal_ctrl.isDevInfoCached = true;
     NXPLOG_UCIHAL_D("Device Info cached.");
     return true;
   };
 
   nxpucihal_ctrl.isDevInfoCached = false;
+  nxpucihal_ctrl.dev_info_resp_len = 0;
   UciHalRxHandler devInfoRspHandler(UCI_MT_RSP, UCI_GID_CORE, UCI_MSG_CORE_DEVICE_INFO, dev_info_cb);
 
   const uint8_t CoreGetDevInfoCmd[] = {(UCI_MT_CMD << UCI_MT_SHIFT) | UCI_GID_CORE, UCI_MSG_CORE_DEVICE_INFO, 0, 0};
   tHAL_UWB_STATUS status = phNxpUciHal_send_ext_cmd(sizeof(CoreGetDevInfoCmd), CoreGetDevInfoCmd);
+  if (status != UWBSTATUS_SUCCESS) {
+    return false;
+  }
+  return true;
+}
+
+static bool cacheDevCapsRsp()
+{
+  nxpucihal_ctrl.isDevCapsCached = false;
+  nxpucihal_ctrl.dev_caps_resp_len = 0;
+
+  const uint8_t CoreGetCapsCmd[] = {(UCI_MT_CMD << UCI_MT_SHIFT) | UCI_GID_CORE, UCI_MSG_CORE_GET_CAPS_INFO, 0, 0};
+  tHAL_UWB_STATUS status = phNxpUciHal_send_ext_cmd(sizeof(CoreGetCapsCmd), CoreGetCapsCmd);
   if (status != UWBSTATUS_SUCCESS) {
     return false;
   }
@@ -947,8 +958,16 @@ tHAL_UWB_STATUS phNxpUciHal_hw_init()
     goto failed_hw_init;
   }
 
+  // Disables LOW_POWER_MODE from hw-init stage.
+  // This should be re-enabled at the end of the current function.
+  NXPLOG_UCIHAL_D("Disable LOW_POWER_MODE.");
+  phNxpUciHal_control_low_power(false);
+
   // Cache CORE_GET_DEVICE_INFO
   cacheDevInfoRsp();
+
+  // Cache CORE_GET_CAPS_INFO
+  cacheDevCapsRsp();
 
   status = nxpucihal_ctrl.uwb_chip->core_init();
   if (status != UWBSTATUS_SUCCESS) {
@@ -969,6 +988,12 @@ tHAL_UWB_STATUS phNxpUciHal_hw_init()
   status = nxpucihal_ctrl.uwb_chip->core_init_post();
   if (status != UWBSTATUS_SUCCESS) {
     goto failed_hw_init;
+  }
+
+  // Re-enables LOW_POWER_MODE if NXP_UWB_LOW_POWER_MODE was not explicitly defined by 0 from config file.
+  if (NxpConfig_GetBool(NAME_NXP_UWB_LOW_POWER_MODE).value_or(true)) {
+    NXPLOG_UCIHAL_D("Re-enable LOW_POWER_MODE.");
+    phNxpUciHal_control_low_power(true);
   }
 
   return UWBSTATUS_SUCCESS;

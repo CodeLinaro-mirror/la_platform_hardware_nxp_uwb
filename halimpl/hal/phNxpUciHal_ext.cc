@@ -180,6 +180,22 @@ tHAL_UWB_STATUS phNxpUciHal_set_board_config() {
   return phNxpUciHal_send_ext_cmd(sizeof(buffer), buffer);
 }
 
+/******************************************************************************
+ * Function         phNxpUciHal_control_low_power
+ *
+ * Description      Turn on/off FIRA DevConf LOW_POWER_MODE(0x1)
+ *
+ * Returns          UWBSTATUS_SUCCESS if success
+ *
+ ******************************************************************************/
+tHAL_UWB_STATUS phNxpUciHal_control_low_power(bool enabled)
+{
+  // Disables LOW_POWER_MODE at hw-init stage.
+  // This should be re-enabled at the end of this function.
+  uint8_t buffer[] = {0x20, 0x04, 0x00, 0x04, 0x01, 0x01, 0x01, static_cast<uint8_t>(enabled ? 0x01 : 0x00)};
+  return phNxpUciHal_send_ext_cmd(sizeof(buffer), buffer);
+}
+
 /*******************************************************************************
 **
 ** Function         phNxpUciHal_process_ext_rsp
@@ -1008,6 +1024,11 @@ bool phNxpUciHal_handle_get_caps_info(size_t data_len, const uint8_t *p_data)
     memcpy(&packet[UCI_MSG_CORE_GET_CAPS_INFO_TLV_OFFSET], tlv_bytes.data(), tlv_bytes.size());
 
     phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP, packet, packet_len);
+
+    memcpy(nxpucihal_ctrl.dev_caps_resp, packet, packet_len);
+    nxpucihal_ctrl.dev_caps_resp_len = packet_len;
+    nxpucihal_ctrl.isDevCapsCached = true;
+    NXPLOG_UCIHAL_D("Device Capabilities cached.");
 
     report_uci_message(packet, packet_len);
     // skip the incoming packet as we have send the modified response
