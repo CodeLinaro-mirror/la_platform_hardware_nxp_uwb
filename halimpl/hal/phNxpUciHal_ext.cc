@@ -279,6 +279,9 @@ static void phNxpUciHal_resetRuntimeSettings(void)
   rt_set->uwb_enable = true;
   rt_set->restricted_channel_mask = 0;
   rt_set->tx_power_offset = 0;
+
+  // Invalidate cached DevCaps
+  nxpucihal_ctrl.isDevCapsCached = false;
 }
 
 /*******************************************************************************
