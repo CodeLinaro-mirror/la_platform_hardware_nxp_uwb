@@ -459,6 +459,7 @@ public:
       uint8_t rsp[UCI_MSG_SESSION_STOP_RSP_LENGTH];
       memcpy(rsp, packet, packet_len);
       rsp[UCI_MSG_SESSION_STOP_STATUS_OFFSET] = UCI_STATUS_OK;
+      phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP, rsp, sizeof(rsp));
       report_uci_message(rsp, sizeof(rsp));
       return true;
     };
@@ -526,6 +527,7 @@ public:
       uint8_t rsp[UCI_MSG_SESSION_DEINIT_RSP_LENGTH];
       memcpy(rsp, packet, packet_len);
       rsp[UCI_MSG_SESSION_STOP_STATUS_OFFSET] = UCI_STATUS_OK;
+      phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP, rsp, sizeof(rsp));
       report_uci_message(rsp, sizeof(rsp));
       return true;
     };

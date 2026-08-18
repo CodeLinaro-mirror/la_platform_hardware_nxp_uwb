@@ -836,10 +836,12 @@ void phNxpUciHal_handle_set_country_code(const char country_code[2])
   if (rt_set->uwb_enable) {
     constexpr uint8_t rsp_data[5] = {
       0x4c, 0x01, 0x00, 0x01, UWBSTATUS_SUCCESS };
+    phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP, rsp_data, sizeof(rsp_data));
     report_uci_message(rsp_data, sizeof(rsp_data));
   } else {
     constexpr uint8_t rsp_data[5] = {
       0x4c, 0x01, 0x00, 0x01, UCI_STATUS_CODE_ANDROID_REGULATION_UWB_OFF };
+    phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP, rsp_data, sizeof(rsp_data));
     report_uci_message(rsp_data, sizeof(rsp_data));
   }
 }
@@ -910,6 +912,7 @@ bool phNxpUciHal_handle_set_app_config(size_t packet_len, const uint8_t* packet)
         uint8_t rsp_data[] = { 0x41, 0x03, 0x04, 0x04,
           UCI_STATUS_FAILED, 0x01, tlv_tag, UCI_STATUS_CODE_ANDROID_REGULATION_UWB_OFF
         };
+        phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP, rsp_data, sizeof(rsp_data));
         report_uci_message(rsp_data, sizeof(rsp_data));
         return true;
       }
