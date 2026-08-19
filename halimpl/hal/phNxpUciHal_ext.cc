@@ -1033,7 +1033,9 @@ bool phNxpUciHal_handle_get_caps_info(size_t data_len, const uint8_t *p_data)
     nxpucihal_ctrl.isDevCapsCached = true;
     NXPLOG_UCIHAL_D("Device Capabilities cached.");
 
-    report_uci_message(packet, packet_len);
+    if (!nxpucihal_ctrl.hal_ext_enabled) {
+      report_uci_message(packet, packet_len);
+    }
     // skip the incoming packet as we have send the modified response
     // already
     return true;
