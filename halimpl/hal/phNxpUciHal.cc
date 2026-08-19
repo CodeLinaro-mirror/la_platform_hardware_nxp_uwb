@@ -291,6 +291,9 @@ static bool phNxpUciHal_hook_cmd(size_t cmdlen, const uint8_t* cmd)
 
   if (gid == UCI_GID_ANDROID && oid == UCI_MSG_ANDROID_SET_COUNTRY_CODE) {
     char country_code[2];
+
+    phNxpUciHal_print_packet(NXP_TML_UCI_CMD_AP_2_UWBS, cmd, cmdlen);
+
     if (cmdlen == 6) {
       country_code[0] = (char)cmd[4];
       country_code[1] = (char)cmd[5];
@@ -325,17 +328,26 @@ static bool phNxpUciHal_hook_cmd(size_t cmdlen, const uint8_t* cmd)
   } else if (gid == UCI_GID_SESSION_MANAGE && oid == UCI_MSG_SESSION_DEINIT) {
     SessionTrack_onSessionDeinit(cmdlen, cmd);
   } else if (gid == UCI_GID_ANDROID && oid == UCI_MSG_ANDROID_TIMESTAMP_ANCHOR_TO_UWBS) {
+    phNxpUciHal_print_packet(NXP_TML_UCI_CMD_AP_2_UWBS, cmd, cmdlen);
     TimeSync_onConvertTimestamp(cmdlen, cmd);
     return true;
   } else if (gid == UCI_GID_CORE && oid == UCI_MSG_CORE_DEVICE_INFO) {
     if (nxpucihal_ctrl.isDevInfoCached && nxpucihal_ctrl.dev_info_resp_len > 0) {
-      NXPLOG_UCIHAL_D("%s: Returning cached CORE_DEVICE_INFO_RSP", __func__);
+      phNxpUciHal_print_packet(NXP_TML_UCI_CMD_AP_2_UWBS, cmd, cmdlen);
+      NXPLOG_UCIHAL_D("Returning cached CORE_DEVICE_INFO_RSP");
+      phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP,
+        nxpucihal_ctrl.dev_info_resp,
+        nxpucihal_ctrl.dev_info_resp_len);
       report_uci_message(nxpucihal_ctrl.dev_info_resp, nxpucihal_ctrl.dev_info_resp_len);
       return true;
     }
   } else if (gid == UCI_GID_CORE && oid == UCI_MSG_CORE_GET_CAPS_INFO) {
     if (nxpucihal_ctrl.isDevCapsCached && nxpucihal_ctrl.dev_caps_resp_len > 0) {
-      NXPLOG_UCIHAL_D("%s: Returning cached CORE_GET_CAPS_INFO_RSP", __func__);
+      phNxpUciHal_print_packet(NXP_TML_UCI_CMD_AP_2_UWBS, cmd, cmdlen);
+      NXPLOG_UCIHAL_D("Returning cached CORE_GET_CAPS_INFO_RSP");
+      phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP,
+        nxpucihal_ctrl.dev_caps_resp,
+        nxpucihal_ctrl.dev_caps_resp_len);
       report_uci_message(nxpucihal_ctrl.dev_caps_resp, nxpucihal_ctrl.dev_caps_resp_len);
       return true;
     }
@@ -1044,6 +1056,8 @@ tHAL_UWB_STATUS phNxpUciHal_coreInitialization()
   nxpucihal_ctrl.pClientMq->send(std::make_shared<phLibUwb_Message>(UCI_HAL_INIT_CPLT_MSG));
 
   constexpr uint8_t dev_ready_ntf[] = {0x60, 0x01, 0x00, 0x01, 0x01};
+  phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP,
+        dev_ready_ntf, sizeof(dev_ready_ntf));
   report_uci_message(dev_ready_ntf, sizeof(dev_ready_ntf));
 
   return UWBSTATUS_SUCCESS;
@@ -1151,5 +1165,6 @@ void phNxpUciHal_send_dev_error_status_ntf()
 {
   NXPLOG_UCIHAL_D("phNxpUciHal_send_dev_error_status_ntf ");
   constexpr uint8_t rsp_data[5] = {0x60, 0x01, 0x00, 0x01, 0xFF};
+  phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP, rsp_data, sizeof(rsp_data));
   report_uci_message(rsp_data, sizeof(rsp_data));
 }

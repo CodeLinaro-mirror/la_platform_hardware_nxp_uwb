@@ -371,6 +371,7 @@ void TimeSync_onConvertTimestamp(size_t cmdlen, const uint8_t* cmd) {
         UCI_MSG_ANDROID_TIMESTAMP_ANCHOR_TO_UWBS, 0, 1,
         UCI_STATUS_SYNTAX_ERROR
       };
+      phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP, rsp, sizeof(rsp));
       report_uci_message(rsp, sizeof(rsp));
       return;
   }
@@ -396,6 +397,6 @@ void TimeSync_onConvertTimestamp(size_t cmdlen, const uint8_t* cmd) {
 
   // Reports it back to upper-layer.
   std::vector<uint8_t> rsp = timestamp.ConstructResponse();
+  phNxpUciHal_print_packet(NXP_TML_UCI_RSP_NTF_UWBS_2_AP, rsp.data(), rsp.size());
   report_uci_message(rsp.data(), rsp.size());
 }
-
